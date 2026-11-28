@@ -14,7 +14,7 @@ export default function IconButton({ label, children, busy = false, className = 
       aria-label={label}
       title={label}
       aria-busy={busy}
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted text-muted transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${busy ? "animate-pulse" : ""} ${className}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[1.5px] border-muted text-muted transition-colors hover:bg-white focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${busy ? "animate-pulse" : ""} ${className}`}
       {...props}
     >
       {children}

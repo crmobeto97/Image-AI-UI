@@ -12,7 +12,7 @@ export default function Button({ variant = "primary", className = "", type = "bu
   return (
     <button
       type={type}
-      className={`${styles} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${className}`}
+      className={`${styles} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${className}`}
       {...props}
     />
   );

@@ -32,8 +32,8 @@ export default function Home() {
   const [sort, setSort] = useState<SortState>({ field: "date", direction: "desc" });
   const [view, setView] = useState<ViewMode>("grid");
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [focusedKey, setSelectedKey] = useState<string | null>(null);
+  const [checkedKeys, setChecked] = useState<Set<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [notice, setNotice] = useState<{ kind: "error" | "info"; text: string } | null>(null);
 
@@ -51,18 +51,15 @@ export default function Home() {
     return sortFiles(filtered, sort);
   }, [files, search, sort]);
 
-  const selectedFile = useMemo(() => files.find((file) => fileKey(file) === selectedKey) ?? null, [files, selectedKey]);
-
-  // Drop selections that are no longer visible (deleted, refreshed or filtered out by search),
+  // Selections only count while the file is visible (not deleted, not filtered out by search),
   // so download/delete never act on a file the user cannot see.
-  useEffect(() => {
-    const keys = new Set(visibleFiles.map(fileKey));
-    setChecked((previous) => {
-      const next = new Set([...previous].filter((key) => keys.has(key)));
-      return next.size === previous.size ? previous : next;
-    });
-    if (selectedKey && !keys.has(selectedKey)) setSelectedKey(null);
-  }, [visibleFiles, selectedKey]);
+  const visibleKeys = useMemo(() => new Set(visibleFiles.map(fileKey)), [visibleFiles]);
+  const selectedKey = focusedKey && visibleKeys.has(focusedKey) ? focusedKey : null;
+  const checked = useMemo(
+    () => new Set([...checkedKeys].filter((key) => visibleKeys.has(key))),
+    [checkedKeys, visibleKeys],
+  );
+  const selectedFile = useMemo(() => files.find((file) => fileKey(file) === selectedKey) ?? null, [files, selectedKey]);
 
   useEffect(() => {
     if (!notice) return;

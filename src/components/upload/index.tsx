@@ -100,15 +100,15 @@ const Upload: React.FC<Props> = ({ isOpen, token, onClose, onUploaded }) => {
               setDragging(false);
               addFiles(event.dataTransfer.files);
             }}
-            className={`flex flex-col items-center rounded-2xl border-2 border-dashed px-4 py-4 transition-colors ${dragging ? "border-slate bg-white" : "border-transparent"}`}
+            className={`flex flex-col items-center rounded-2xl border-2 border-dashed px-4 py-2 transition-colors ${dragging ? "border-slate bg-white" : "border-transparent"}`}
           >
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="rounded-full text-[#676672] hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+              className="rounded-full text-[#676672] hover:text-ink focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand"
               aria-label="Seleccionar archivos"
             >
-              <CloudUploadIcon size={130} strokeWidth={1.2} />
+              <CloudUploadIcon size={112} strokeWidth={1.3} />
             </button>
             <h2 id={TITLE_ID} className="mt-4 text-center text-2xl font-bold text-[#4A4B4C]">
               Arrastre y suelte aquí los archivos
@@ -124,26 +124,22 @@ const Upload: React.FC<Props> = ({ isOpen, token, onClose, onUploaded }) => {
                 event.target.value = "";
               }}
             />
-            {files.length > 0 && (
-              <ul className="mt-3 max-h-12 w-full overflow-y-auto text-sm">
-                {files.map((file, index) => (
-                  <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-2 py-0.5">
-                    <span className="truncate">{file.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => setFiles((previous) => previous.filter((_, i) => i !== index))}
-                      className="shrink-0 text-xs text-danger hover:underline"
-                      aria-label={`Quitar ${file.name}`}
-                    >
-                      Quitar
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+            {/* One fixed-height line for the selection or the error keeps the modal at 360px. */}
+            <p role={error ? "alert" : "status"} className={`mt-2 h-5 w-full truncate text-center text-sm ${error ? "text-danger" : "text-muted"}`}>
+              {error ??
+                (files.length === 0
+                  ? ""
+                  : files.length === 1
+                    ? files[0].name
+                    : `${files.length} archivos seleccionados`)}
+              {files.length > 0 && !error && (
+                <button type="button" onClick={() => setFiles([])} className="ml-3 text-xs text-danger hover:underline">
+                  Quitar
+                </button>
+              )}
+            </p>
           </div>
-          <div className="mt-8 flex items-center justify-between">
+          <div className="mt-6 flex items-center justify-between">
             <Button variant="danger-text" onClick={close}>Cancelar</Button>
             <Button onClick={startUpload} disabled={files.length === 0 || !token}>Cargar</Button>
           </div>
@@ -162,7 +158,7 @@ const Upload: React.FC<Props> = ({ isOpen, token, onClose, onUploaded }) => {
             className="mx-auto mt-10 h-10 w-full max-w-[455px] rounded-full bg-track p-1"
           >
             <div
-              className="h-full rounded-full bg-progress bg-[length:455px_100%] transition-[width] duration-200"
+              className="h-full rounded-full bg-progress bg-size-[455px_100%] transition-[width] duration-200"
               style={{ width: `max(2rem, ${progress * 100}%)` }}
             />
           </div>

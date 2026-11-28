@@ -18,7 +18,7 @@ export default function Checkbox({ checked, indeterminate = false, onChange, lab
         event.stopPropagation();
         onChange(!checked);
       }}
-      className={`flex h-4 w-4 items-center justify-center border-2 border-slate focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${checked || indeterminate ? "bg-slate text-white" : "bg-white"}`}
+      className={`flex h-4 w-4 items-center justify-center border-2 border-slate focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${checked || indeterminate ? "bg-slate text-white" : "bg-white"}`}
     >
       {checked && <CheckIcon size={12} />}
       {!checked && indeterminate && <span className="h-0.5 w-2 bg-white" />}

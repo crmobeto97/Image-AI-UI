@@ -20,10 +20,11 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export default function DetailsPanel({ file, loadPreview }: Props) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Preview is tied to the file it was loaded for, so a stale one never shows for another file.
+  const [preview, setPreview] = useState<{ file: ImageFile; url: string } | null>(null);
+  const previewUrl = preview && preview.file === file ? preview.url : null;
 
   useEffect(() => {
-    setPreviewUrl(null);
     if (!file) return;
     let url: string | null = null;
     let cancelled = false;
@@ -31,11 +32,9 @@ export default function DetailsPanel({ file, loadPreview }: Props) {
       .then((blob) => {
         if (cancelled) return;
         url = URL.createObjectURL(blob);
-        setPreviewUrl(url);
+        setPreview({ file, url });
       })
-      .catch(() => {
-        if (!cancelled) setPreviewUrl(null);
-      });
+      .catch(() => undefined);
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);

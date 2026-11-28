@@ -42,7 +42,7 @@ export default function SortDropdown({ label, active, direction, options, onSele
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className={`flex items-center gap-6 rounded-lg px-2 py-2 text-base text-[#5B5E6B] hover:bg-white/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand `}
+        className={`flex items-center gap-6 rounded-lg px-2 py-2 text-base text-[#5B5E6B] hover:bg-white/60 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand `}
       >
         {label}
         <ChevronDownIcon size={20} className={`text-ink transition-transform ${open ? "rotate-180" : ""}`} />
