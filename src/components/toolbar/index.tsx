@@ -44,7 +44,7 @@ export default function Toolbar(props: Props) {
             <li className="font-bold" aria-current="page">Carga</li>
           </ol>
         </nav>
-        <Button onClick={props.onUpload} className="!px-4 !py-2.5 !text-sm">Subir archivo</Button>
+        <Button onClick={props.onUpload} className="px-4! py-2.5! text-sm!">Subir archivo</Button>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -55,7 +55,7 @@ export default function Toolbar(props: Props) {
             placeholder="Buscar"
             value={props.search}
             onChange={(event) => props.onSearchChange(event.target.value)}
-            className="w-full bg-transparent text-base outline-none placeholder:text-[#5B5E6B]"
+            className="w-full bg-transparent text-base outline-hidden placeholder:text-[#5B5E6B]"
           />
           <SearchIcon size={20} className="shrink-0 text-ink" />
         </label>

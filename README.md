@@ -4,7 +4,7 @@ Front-end for Image-AI: upload images, browse them in a grid or list, see their 
 
 ## Stack
 
-Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS 3 · TanStack Query · axios.
+Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 · TanStack Query · axios.
 
 ## Design
 
@@ -19,7 +19,7 @@ The UI follows the Figma file **Be-to-system**. Exported frames live in [`docs/d
 | `08-upload-summary.png` | Uploaded files summary |
 | `view-toggle.png` | List / grid toggle |
 
-Design tokens (colors, font, shadows) are in `tailwind.config.ts`; icons are inline SVGs in `src/components/icons`.
+Design tokens (colors, font, shadows) are in the `@theme` block of `src/app/globals.css` (Tailwind CSS 4); icons are inline SVGs in `src/components/icons`.
 The process (AI) and download buttons are not in the Figma file and follow the same outline icon style as the trash button.
 
 ## Project structure
@@ -43,9 +43,19 @@ Copy `.env.example` to `.env`:
 | `NEXT_PUBLIC_ENVIRONMENT` | `local` (http://localhost:8000/), `kubernetes`, `dev` or `prod` |
 | `NEXT_PUBLIC_API_URL` | Backend URL used when `NEXT_PUBLIC_ENVIRONMENT=prod` |
 
+## Node version
+
+The Node.js version lives **only** in [`.nvmrc`](.nvmrc). Everything else reads it:
+
+- local: `nvm use` (or `nvm install`)
+- Docker: `docker build --build-arg NODE_VERSION=$(cat .nvmrc) . -t node-1` (the build fails without it)
+
+To upgrade Node, change `.nvmrc` and bump `@types/node` to the same major.
+
 ## Development
 
 ```bash
+nvm use
 npm ci
 npm run dev        # http://localhost:3000
 npx tsc --noEmit
@@ -69,7 +79,7 @@ npm run build
 1.  Build and Run node app container
     1.  Build in principal folder with the command:
         ```bash
-        docker build . -t node-1
+        docker build --build-arg NODE_VERSION=$(cat .nvmrc) . -t node-1
         ```
 
     1.  Run the Container App:

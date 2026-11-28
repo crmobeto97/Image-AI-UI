@@ -40,7 +40,7 @@ export default function FileGrid({ files, selectedKey, onSelect, thumbnailUrl }:
               type="button"
               aria-pressed={selected}
               onClick={() => onSelect(file)}
-              className="flex w-full flex-col items-center rounded-md text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+              className="flex w-full flex-col items-center rounded-md text-center focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
             >
               <Thumbnail src={thumbnailUrl(file)} alt={file.original_name} selected={selected} />
               <span className="mt-2 w-full truncate text-base leading-5" title={file.original_name}>

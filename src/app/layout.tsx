@@ -25,7 +25,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col">
         <QueryProvider>
           <Header />
-          <main className="flex-grow px-4 pb-4">{children}</main>
+          <main className="grow px-4 pb-4">{children}</main>
         </QueryProvider>
       </body>
     </html>

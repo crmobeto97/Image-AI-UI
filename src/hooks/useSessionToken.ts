@@ -1,27 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 const STORAGE_KEY = "unique_token";
 
-/** Anonymous per-browser session id; null until mounted on the client. */
-export function useSessionToken(): string | null {
-  const [token, setToken] = useState<string | null>(null);
+let cachedToken: string | null = null;
 
-  useEffect(() => {
-    let value: string | null = null;
-    try {
-      value = window.localStorage.getItem(STORAGE_KEY);
-      if (!value) {
-        value = uuidv4();
-        window.localStorage.setItem(STORAGE_KEY, value);
-      }
-    } catch {
-      value = value ?? uuidv4();
+/** Reads (or creates once) the anonymous session id stored in localStorage. */
+function readToken(): string {
+  if (cachedToken) return cachedToken;
+  try {
+    cachedToken = window.localStorage.getItem(STORAGE_KEY);
+    if (!cachedToken) {
+      cachedToken = uuidv4();
+      window.localStorage.setItem(STORAGE_KEY, cachedToken);
     }
-    setToken(value);
-  }, []);
+  } catch {
+    cachedToken = cachedToken ?? uuidv4();
+  }
+  return cachedToken;
+}
 
-  return token;
+const subscribe = () => () => {};
+
+/** Anonymous per-browser session id; null during server rendering and hydration. */
+export function useSessionToken(): string | null {
+  return useSyncExternalStore(subscribe, readToken, () => null);
 }

@@ -28,7 +28,7 @@ export default function Modal({ open, onClose, labelledBy, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="flex max-h-[85vh] min-h-[360px] w-full sm:h-[360px] max-w-[600px] flex-col justify-between overflow-y-auto rounded-[20px] bg-surface px-14 pb-10 pt-12 shadow-modal"
+        className="flex max-h-[85vh] min-h-[360px] w-full sm:h-[360px] max-w-[600px] flex-col justify-between overflow-y-auto rounded-[20px] bg-surface px-14 pb-8 pt-10 shadow-modal"
       >
         {children}
       </div>

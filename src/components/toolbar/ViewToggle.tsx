@@ -26,7 +26,7 @@ export default function ViewToggle({ value, onChange }: Props) {
             aria-label={label}
             title={label}
             onClick={() => onChange(option)}
-            className={`flex w-14 items-center justify-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${active ? "bg-slate text-white" : "text-ink hover:bg-canvas"}`}
+            className={`flex w-14 items-center justify-center rounded-full transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand ${active ? "bg-slate text-white" : "text-ink hover:bg-canvas"}`}
           >
             <Icon size={22} />
           </button>
