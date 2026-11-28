@@ -1,10 +1,38 @@
 # Image-AI-UI
 
-Front-end for Image-AI: upload images, browse them in a grid or list, see their details, run the AI detector over them, download and delete them. Backend: [Image-AI-Backend](https://github.com/crmobeto97/Image-AI-Backend).
+Front-end for Image-AI: upload images, browse them in a grid or a list, see their details, run the AI detector over them, download and delete them.
 
-## Stack
+Related repositories: [Image-AI-Backend](https://github.com/crmobeto97/Image-AI-Backend) (API and model) and [Image-AI-Cloud-Infra](https://github.com/crmobeto97/Image-AI-Cloud-Infra) (AWS infrastructure and deployment).
 
-Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 · TanStack Query · axios.
+## Table of contents
+
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Design](#design)
+- [Configuration](#configuration)
+- [Quick start](#quick-start)
+- [Documentation](#documentation)
+- [License](#license)
+
+---
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 · TanStack Query · axios · Docker. Node.js version: [`.nvmrc`](.nvmrc).
+
+## Project structure
+
+```
+src/
+├── app/            # layout, page, React Query provider, global styles
+├── apis/           # axios instance and Images API client
+├── components/     # header, toolbar, file-grid, file-table, details-panel, upload, ui, icons
+├── hooks/          # useSessionToken (anonymous session UUID in localStorage)
+├── types/          # ImageFile and UI types
+└── utils/          # backend URL selection and formatters
+```
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Design
 
@@ -19,118 +47,76 @@ The UI follows the Figma file **Be-to-system**. Exported frames live in [`docs/d
 | `08-upload-summary.png` | Uploaded files summary |
 | `view-toggle.png` | List / grid toggle |
 
-Design tokens (colors, font, shadows) are in the `@theme` block of `src/app/globals.css` (Tailwind CSS 4); icons are inline SVGs in `src/components/icons`.
+Design tokens (colors, font, shadows) are in the `@theme` block of `src/app/globals.css`; icons are inline SVGs in `src/components/icons`.
 The process (AI) and download buttons are not in the Figma file and follow the same outline icon style as the trash button.
 
-## Project structure
+## Configuration
 
-```
-src/
-├── app/            # layout, page and React Query provider
-├── apis/           # axios instance and Images API client
-├── components/     # header, toolbar, file-grid, file-table, details-panel, upload, ui, icons
-├── hooks/          # useSessionToken (anonymous session UUID in localStorage)
-├── types/          # ImageFile and UI types
-└── utils/          # backend URL selection and formatters
-```
-
-## Environment variables
-
-Copy `.env.example` to `.env`:
+Copy `.env.example` to `.env` and set:
 
 | Variable | Values |
 |---|---|
-| `NEXT_PUBLIC_ENVIRONMENT` | `local` (http://localhost:8000/), `kubernetes`, `dev` or `prod` |
+| `NEXT_PUBLIC_ENVIRONMENT` | `local` (backend on `http://localhost:8000/`), `kubernetes`, `dev` or `prod` |
 | `NEXT_PUBLIC_API_URL` | Backend URL used when `NEXT_PUBLIC_ENVIRONMENT=prod` |
 
-## Node version
+`NEXT_PUBLIC_*` values are inlined at build time. Full reference: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
-The Node.js version lives **only** in [`.nvmrc`](.nvmrc). Everything else reads it:
+The Node.js version lives **only** in [`.nvmrc`](.nvmrc): `nvm use` reads it locally and the Docker build receives it as `--build-arg NODE_VERSION=$(cat .nvmrc)` (the build fails without it).
 
-- local: `nvm use` (or `nvm install`)
-- Docker: `docker build --build-arg NODE_VERSION=$(cat .nvmrc) . -t node-1` (the build fails without it)
+## Quick start
 
-To upgrade Node, change `.nvmrc` and bump `@types/node` to the same major.
+### Local (Node.js)
 
-## Development
+Requires a running backend (see [Image-AI-Backend](https://github.com/crmobeto97/Image-AI-Backend#quick-start)).
 
 ```bash
 nvm use
 npm ci
-npm run dev        # http://localhost:3000
-npx tsc --noEmit
-npm run lint
-npm run build
+npm run dev
 ```
 
-### Quick Start with Docker
+The app opens on `http://localhost:3000`.
 
-1.  Create the backend on https://github.com/crmobeto97/Image-AI-Backend
+### Docker
 
-1.  Create the network follow  [README.md](https://github.com/crmobeto97/Image-AI-Backend/blob/main/network/README.md ) in [network](https://github.com/crmobeto97/Image-AI-Backend/tree/main/network)
+1. Create the shared Docker network once, with the script in the backend repository ([`network/create_docker_network.sh`](https://github.com/crmobeto97/Image-AI-Backend/blob/main/network/create_docker_network.sh)). Its name is `image-ia`.
+2. Build the image:
 
-    1.  Enter in  [network](https://github.com/crmobeto97/Image-AI-Backend/tree/main/network)
-    1.  Run script [create_docker_network.sh](https://github.com/crmobeto97/Image-AI-Backend/blob/main/network/create_docker_network.sh) 
+   ```bash
+   docker build --build-arg NODE_VERSION=$(cat .nvmrc) . -t node-1
+   ```
 
-    if you creatred before only run in your terminal
+3. Run it in the background:
 
-    1. network_name="image-ia"
-    
-1.  Build and Run node app container
-    1.  Build in principal folder with the command:
-        ```bash
-        docker build --build-arg NODE_VERSION=$(cat .nvmrc) . -t node-1
-        ```
+   ```bash
+   docker run --rm -d --name front-end --network image-ia --ip 10.0.0.2 -p 3000:3000 node-1
+   ```
 
-    1.  Run the Container App:
-        *   For interactive terminal session with the host local files (for modification and test in real team, not need re-build) run
+   Or start an interactive shell with the code mounted from the host (changes apply without rebuilding):
 
-            ```bash
-            $ docker run -it --rm --name="front-end" --network $network_name --ip 10.0.0.2 -p 3000:3000 -v $(pwd):"/home/realtime" node-1 bash
-            ```
+   ```bash
+   docker run -it --rm --name front-end --network image-ia --ip 10.0.0.2 -p 3000:3000 -v "$(pwd)":/home/realtime node-1 bash
+   ```
 
-            or
+   Inside the container, run `npm ci` and `npm run dev -- -H 0.0.0.0 -p 3000` from `/home/realtime`.
 
-            ```bash
-            $ docker run -it \
-                --rm \
-                --name "front-end" \
-                --network $network_name \
-                --ip 10.0.0.2 \
-                -p 3000:3000 \
-                -v $(pwd):"/home/realtime" \
-                node-1 bash
-            ```
-            For run the application inside the terminal run:
+Flags: `--rm` removes the container when it stops, `-d` runs it in the background, `-it` opens an interactive session, `--name` names the container, `-p <host>:<container>` publishes a port. More: [docker container run](https://docs.docker.com/reference/cli/docker/container/run/#options).
 
-            ```bash
-            npm i
-            ## for run
-            npm run dev -- -H 0.0.0.0 -p 3000
-            # or
-            yarn dev
-            # or
-            pnpm dev
-            # or
-            bun dev
-            ```
+## Documentation
 
-        *   For non interactive run
+- [AGENTS.md](AGENTS.md): working rules (read first)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Commands](docs/COMMANDS.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Testing](docs/TESTING.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Security](docs/SECURITY.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Decisions](docs/DECISIONS.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Status](docs/STATUS.md)
+- [Design exports](docs/design)
 
-            ```bash
-            docker run --rm -d --name="front-end" -p 3000:3000 node-1
-            ```
+## License
 
-        flags:
-
-        * `--rm`&nbsp;&nbsp;&nbsp;&nbsp;    Erase the docker after stop
-        * `-d`&nbsp;&nbsp;&nbsp;&nbsp;      Run container in background and print container ID
-        * `-it`&nbsp;&nbsp;&nbsp;&nbsp;      Interactive session
-        * `--name`&nbsp;&nbsp;&nbsp;&nbsp;   Containers name
-        * `-p`&nbsp;&nbsp;&nbsp;&nbsp;       Publish a container's port(s) to the host (e.g., `-p <host port>:<container port>`)
-
-
-        more information flags in [docker container run options](https://docs.docker.com/reference/cli/docker/container/run/#options)
-
-<!-- Bibliografy -->
-[1]: https://example          "example documentation"
+[MIT](LICENSE)
