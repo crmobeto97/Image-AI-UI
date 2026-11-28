@@ -1,13 +1,5 @@
-
-
-
-const Header = () => {
-
-    return (
-        <header className='relative row flex justify-center items-center h-20 bg-blue-900 text-white rounded-b-lg'>
-           
-        </header>
-    )
-}
+const Header = () => (
+  <header className="h-11 shrink-0 bg-brand rounded-b-lg" />
+);
 
 export default Header;
