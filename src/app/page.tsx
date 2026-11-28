@@ -1,323 +1,220 @@
-'use client';
+"use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ImagesAPI } from "@/apis/APIImages";
+import DetailsPanel from "@/components/details-panel";
+import FileGrid from "@/components/file-grid";
+import FileTable from "@/components/file-table";
+import Toolbar from "@/components/toolbar";
+import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
 import Upload from "@/components/upload";
-import { Backend } from "@/utils/constants";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import React, { useEffect, useState } from "react";
-import { v4 as uuidv4 } from "uuid";
+import { useSessionToken } from "@/hooks/useSessionToken";
+import { fileKey, type ImageFile, type SortState, type ViewMode } from "@/types/image";
 
-const Home: React.FC = () => {
+const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
 
-  const [search, setSearch] = useState<string>('');
-  const [date, setDate] = useState<string>('');
-  const [view, setView] = useState<string>('LIST');
-  const [imageList, setImageList] = useState<string[]>([]);
-  const [uploadOpen, setUploadOpen] = useState<boolean>(false);
-  const [refresh, setRefresh] = useState<boolean>(false);
-  const [token, setToken] = useState<string | null>(null);
-  const [processedList, setProcessedList] = useState<string[]>([]);
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+function sortFiles(files: ImageFile[], sort: SortState): ImageFile[] {
+  const sign = sort.direction === "asc" ? 1 : -1;
+  return [...files].sort((a, b) =>
+    sort.field === "name"
+      ? sign * collator.compare(a.original_name, b.original_name)
+      : sign * (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+  );
+}
 
-  
+export default function Home() {
+  const token = useSessionToken();
+  const queryClient = useQueryClient();
 
-  // Set token only on client
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortState>({ field: "date", direction: "desc" });
+  const [view, setView] = useState<ViewMode>("grid");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [focusedKey, setSelectedKey] = useState<string | null>(null);
+  const [checkedKeys, setChecked] = useState<Set<string>>(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [notice, setNotice] = useState<{ kind: "error" | "info"; text: string } | null>(null);
+
+  const queryKey = useMemo(() => ["images", token], [token]);
+  const { data: files = [], isLoading, isError } = useQuery({
+    queryKey,
+    enabled: !!token,
+    queryFn: () => ImagesAPI.list(token as string),
+  });
+  const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey }), [queryClient, queryKey]);
+
+  const visibleFiles = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase("es");
+    const filtered = term ? files.filter((file) => file.original_name.toLocaleLowerCase("es").includes(term)) : files;
+    return sortFiles(filtered, sort);
+  }, [files, search, sort]);
+
+  // Selections only count while the file is visible (not deleted, not filtered out by search),
+  // so download/delete never act on a file the user cannot see.
+  const visibleKeys = useMemo(() => new Set(visibleFiles.map(fileKey)), [visibleFiles]);
+  const selectedKey = focusedKey && visibleKeys.has(focusedKey) ? focusedKey : null;
+  const checked = useMemo(
+    () => new Set([...checkedKeys].filter((key) => visibleKeys.has(key))),
+    [checkedKeys, visibleKeys],
+  );
+  const selectedFile = useMemo(() => files.find((file) => fileKey(file) === selectedKey) ?? null, [files, selectedKey]);
+
   useEffect(() => {
-    let localToken = window.localStorage.getItem("unique_token");
-    if (!localToken) {
-      localToken = uuidv4();
-      window.localStorage.setItem("unique_token", localToken);
-    }
-    setToken(localToken);
-  }, []);
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
-  // Query only runs once token is available
-  const {
-    data, isLoading, isError, error
-  } = useQuery({
-    queryKey: ['images', token, refresh],
-    enabled: !!token,
-    queryFn: () => ImagesAPI.getAllRaw(token as string),
-  })
+  const deleteTargets = useMemo(() => {
+    if (checked.size > 0) return files.filter((file) => checked.has(fileKey(file)));
+    return selectedFile ? [selectedFile] : [];
+  }, [checked, files, selectedFile]);
 
-
-  useEffect(()=> {
-    if(data){
-      setImageList(data.data);
-    }
-  }, [data]);
-
-
-  const {
-    data: processedData,
-    isLoading: isProcessedLoading,
-    isError: isProcessedError,
-    error: processedError
-  } = useQuery({
-    queryKey: ['processedImages', token, refresh],
-    enabled: !!token,
-    queryFn: () => ImagesAPI.getAllProcessed(token as string),
+  const processMutation = useMutation({
+    mutationFn: () => ImagesAPI.process(token as string),
+    onSuccess: () => {
+      setNotice({ kind: "info", text: "Imágenes procesadas." });
+      refresh();
+    },
+    onError: () => setNotice({ kind: "error", text: "No se pudieron procesar las imágenes." }),
   });
 
-  useEffect(() => {
-    if (processedData) {
-      setProcessedList(processedData.data);
+  const deleteMutation = useMutation({
+    mutationFn: async (targets: ImageFile[]) => {
+      const results = await Promise.allSettled(targets.map((file) => ImagesAPI.deleteFile(token as string, file)));
+      return results.filter((result) => result.status === "rejected").length;
+    },
+    onSuccess: (failed) => {
+      if (failed > 0) setNotice({ kind: "error", text: `No se pudieron eliminar ${failed} archivo(s).` });
+      setChecked(new Set());
+      setConfirmDelete(false);
+      refresh();
+    },
+    onError: () => {
+      setConfirmDelete(false);
+      setNotice({ kind: "error", text: "No se pudieron eliminar los archivos." });
+    },
+  });
+
+  const loadPreview = useCallback((file: ImageFile) => ImagesAPI.getFile(token as string, file), [token]);
+
+  const handleDownload = async () => {
+    if (!selectedFile || !token) return;
+    try {
+      const blob = await ImagesAPI.getFile(token, selectedFile);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = selectedFile.original_name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setNotice({ kind: "error", text: "No se pudo descargar la imagen." });
     }
-  }, [processedData]);
-  
-  const HandleProcessImage = () => {
-    const data = new FormData();
-    data.append('token', token as string);
-    ImagesAPI.processImage(data)
+  };
 
-    };
+  const toggleChecked = (file: ImageFile, value: boolean) =>
+    setChecked((previous) => {
+      const next = new Set(previous);
+      if (value) next.add(fileKey(file));
+      else next.delete(fileKey(file));
+      return next;
+    });
 
+  const toggleAll = (value: boolean) => setChecked(value ? new Set(visibleFiles.map(fileKey)) : new Set());
 
-    useEffect(() => {
-      let url: string | null = null;
+  const selectFile = (file: ImageFile) => setSelectedKey(fileKey(file));
 
-      const fetchImage = async () => {
-        if (!selectedImage || !token) {
-          setPreviewUrl(null);
-          return;
-        }
-        // Determinar si es una imagen procesad
-        const isProcessed = processedList.includes(selectedImage);
-        try {
-          const blob = await ImagesAPI.getFile(token, isProcessed, selectedImage);
-          url = URL.createObjectURL(blob);
-          setPreviewUrl(url);
-        } catch (error) {
-          console.error("Error cargando imagen", error);
-          setPreviewUrl(null);
-        }
-      };
-    
-      fetchImage();
-    
-      // Limpia el objeto URL al desmontar o cambiar de imagen
-      return () => {
-        if (url) {
-          URL.revokeObjectURL(url);
-        }
-      };
-    }, [selectedImage, token, processedList]);
-    
-
-    const handleDownload = async () => {
-      if (!selectedImage || !token) return;
-    
-      const isProcessed = processedList.includes(selectedImage);
-      try {
-        const blob = await ImagesAPI.getFile(token, isProcessed, selectedImage);
-        const url = URL.createObjectURL(blob);
-    
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = selectedImage;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-      } catch (error) {
-        console.error("Error al descargar la imagen", error);
-      }
-    };
-    
-  
+  let content: React.ReactNode;
+  if (!token || isLoading) {
+    content = <p className="py-20 text-center text-muted">Cargando…</p>;
+  } else if (isError) {
+    content = <p role="alert" className="py-20 text-center text-danger">No se pudieron cargar los archivos.</p>;
+  } else if (files.length === 0) {
+    content = <p className="py-20 text-center text-muted">Aún no hay archivos. Usa «Subir archivo» para empezar.</p>;
+  } else if (visibleFiles.length === 0) {
+    content = <p className="py-20 text-center text-muted">Ningún archivo coincide con «{search}».</p>;
+  } else if (view === "grid") {
+    content = (
+      <FileGrid
+        files={visibleFiles}
+        selectedKey={selectedKey}
+        onSelect={selectFile}
+        thumbnailUrl={(file) => ImagesAPI.fileUrl(token, file)}
+      />
+    );
+  } else {
+    content = (
+      <FileTable
+        files={visibleFiles}
+        selectedKey={selectedKey}
+        checked={checked}
+        onSelect={selectFile}
+        onToggle={toggleChecked}
+        onToggleAll={toggleAll}
+      />
+    );
+  }
 
   return (
     <>
-      <Upload
-        isOpen={uploadOpen}
-        onClose={() => setUploadOpen(!uploadOpen)}
-        
-        setRefresh={() => setRefresh(!refresh)}
-      />
+      <Upload isOpen={uploadOpen} token={token} onClose={() => setUploadOpen(false)} onUploaded={refresh} />
 
-
-      <div className="p-4">
-
-        <div className="flex flex-col md:flex-row justify-between items-center md:items-start mb-2" >
-          <div className="flex flex-row space-x-2" >
-            <span className="text-[20px]" >
-              Documentos
-            </span>
-            <span className="text-[20px]">
-              {'>'}
-            </span>
-            <span className="text-[20px] font-bold">
-              Carga
-            </span>
-
-          </div>
-
-          <button onClick={() => setUploadOpen(!uploadOpen)} className="bg-black text-white font-bold text-[16px] px-8 py-2 rounded-[10px] mt-2 md:mt-0" >
-            Subir archivo
-          </button>
+      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} labelledBy="delete-title">
+        <h2 id="delete-title" className="text-center text-2xl font-bold text-[#4A4B4C]">
+          {deleteTargets.length === 1 ? "¿Eliminar este archivo?" : `¿Eliminar ${deleteTargets.length} archivos?`}
+        </h2>
+        <ul className="mx-auto mt-4 max-h-40 overflow-y-auto text-center text-sm text-muted">
+          {deleteTargets.map((file) => (
+            <li key={fileKey(file)} className="truncate">{file.original_name}</li>
+          ))}
+        </ul>
+        <div className="mt-8 flex items-center justify-between">
+          <Button variant="danger-text" onClick={() => setConfirmDelete(false)}>Cancelar</Button>
+          <Button onClick={() => deleteMutation.mutate(deleteTargets)} disabled={deleteMutation.isPending}>
+            Eliminar
+          </Button>
         </div>
+      </Modal>
 
+      <div className="flex flex-col gap-3">
+        <Toolbar
+          search={search}
+          onSearchChange={setSearch}
+          sort={sort}
+          onSortChange={setSort}
+          view={view}
+          onViewChange={setView}
+          onUpload={() => setUploadOpen(true)}
+          onProcess={() => processMutation.mutate()}
+          processing={processMutation.isPending}
+          canProcess={!!token && files.some((file) => !file.processed)}
+          onDownload={handleDownload}
+          canDownload={!!selectedFile}
+          onDelete={() => setConfirmDelete(true)}
+          deleteCount={deleteTargets.length}
+        />
 
-        <div className="flex flex-col md:flex-row items-center">
+        {notice && (
+          <p
+            role={notice.kind === "error" ? "alert" : "status"}
+            className={`rounded-lg px-4 py-2 text-sm ${notice.kind === "error" ? "bg-red-50 text-danger" : "bg-white text-ink"}`}
+          >
+            {notice.text}
+          </p>
+        )}
 
-          <div className="w-full md:w-1/2 flex flex-col md:flex-row justify-between space-y-2 md:space-y-0 items-center" >
-
-            <input className="bg-white text-[18px] px-8 py-4 rounded-[20px]" placeholder="Buscar" type="text" value={search} onChange={(e) => setSearch(e.target.value)} />
-
-            <label className="bg-transparent text-[18px] font-bold " >
-              Fecha:
-              <input className="bg-transparent px-8 py-4 font-normal" placeholder="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </label>
-          </div>
-
-          <div className="w-full md:w-1/2 flex flex-col md:flex-row justify-end items-center space-y-2 md:space-y-0 space-x-0 md:space-x-24 px-10  ">
-            <div className="bg-white rounded-[30px] h-12" >
-              <button onClick={() => setView('LIST')} className={`font-bold text-[25px]  w-14 h-12 rounded-[30px] ${view == 'LIST' && 'bg-gray-800 text-white'}`} >L</button>
-              <button onClick={() => setView('SQUARE')} className={`font-bold text-[25px] w-14 h-12 rounded-[30px] ${view == 'SQUARE' && 'bg-gray-800 text-white'} `}>C</button>
-            </div>
-            
-            <button onClick={() => HandleProcessImage() } className="bg-transparent text-[20px] border border-solid border-gray-600 border-[4px] w-12 h-12 rounded-full" > P </button>                          
-
-            <button
-              onClick={handleDownload}
-              disabled={!selectedImage}
-              className="bg-transparent text-[20px] border border-solid border-gray-600 border-[4px] w-12 h-12 rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              D
-            </button>
-          </div>
+        <div className="grid min-h-[calc(100vh-11rem)] grid-cols-1 gap-4 lg:grid-cols-[1fr_293px]">
+          <section aria-label="Archivos" className="rounded-[10px] bg-white px-4 pb-8 pt-8">
+            {content}
+          </section>
+          <DetailsPanel file={selectedFile} loadPreview={loadPreview} />
         </div>
-
-        <div className="flex flex-col md:flex-row mt-4" >
-
-          <div className="w-full md:w-[75%] bg-white mb-4 md:mb-0 md:mr-4 rounded-[20px] min-h-screen py-8" >
-            {
-              isLoading ? <div className="flex justify-center items-center h-screen" >Cargando...</div> :
-                isError ? <div className="flex justify-center items-center h-screen" >Error: {error.message}</div> :
-                <div>
-                  {
-                    view == 'LIST' ? 
-                    <table className="w-full border-collapse px-1 text-[16px] text-[#494949] text-left " >
-                      <thead>
-                            <tr>
-                                <th className="w-[10%]">
-
-                                </th>
-                                <th className="w-[40%]">Archivo</th>
-                                <th className="w-[25%]">Tipo</th>
-                                <th className="w-[25%]">Fecha</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-
-                            <tr>
-                                <td colSpan={8} style={{ height: '16px' }}></td>
-                            </tr>
-
-                            {imageList.map((item: any, index: any) => (
-                                
-                                <tr
-                                    key={index}
-                                    className={`border-b border-solid border-blue-300 cursor-pointer hover:bg-blue-100 ${
-                                      selectedImage === item ? "bg-blue-200" : ""
-                                    }`}
-                                    onClick={() => setSelectedImage(item)}
-                                  >
-                                    <td></td>
-                                    <td>{item}</td>
-                                    <td>Tipo</td>
-                                    <td>Fecha</td>
-                                </tr>
-                               
-
-                            ))}
-                            
-                            {processedList.map((item: any, index: any) => (
-                                
-                                // <tr key={index} className="border-b border-solid border-green-300" >
-                                   
-                                //     <td className=""></td>
-                                //     <td className="">{item}</td>
-                                   
-                                // </tr>
-                                <tr
-                                    key={index}
-                                    className={`border-b border-solid border-blue-300 cursor-pointer hover:bg-blue-100 ${
-                                      selectedImage === item ? "bg-blue-200" : ""
-                                    }`}
-                                    onClick={() => setSelectedImage(item)}
-                                  >
-                                    <td></td>
-                                    <td>{item}</td>
-                                    <td>Tipo</td>
-                                    <td>Fecha</td>
-                                  </tr>
-                           
-
-                        ))}
-                        </tbody>
-
-
-                    </table> : view === 'SQUARE' ? (
-
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 p-4">
-                              {[...imageList, ...processedList].map((item: string, index: number) => {
-                                const isProcessed = processedList.includes(item);
-                                const isSelected = selectedImage === item;
-
-                                return (
-                                  <div
-                                    key={index}
-                                    onClick={() => setSelectedImage(item)}
-                                    className={`cursor-pointer border-4 rounded-xl p-2 flex flex-col items-center hover:border-blue-400 ${
-                                      isSelected ? "border-blue-600" : "border-gray-300"
-                                    }`}
-                                  >
-                                    <div className="w-full h-40 bg-gray-100 flex items-center justify-center overflow-hidden rounded">
-                                      <img
-                                        src={`${Backend}images/file?uuid=${token}&filename=${item}&status_process=${isProcessed}`}
-                                        alt={item}
-                                        className="object-contain max-h-full max-w-full"
-                                        onError={(e) => {
-                                          // fallback en caso de error de carga
-                                          (e.target as HTMLImageElement).src = "/placeholder.png";
-                                        }}
-                                      />
-                                    </div>
-                                    <p className="text-sm mt-2 text-center break-all">{item}</p>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          ) : null}
-                </div>
-            }
-          </div>
-
-          <div className="w-full md:w-[25%] bg-white  mb-4 md:mb-0 rounded-[20px] min-h-screen">
-            {
-              selectedImage ? (
-                <>
-                  <p className="font-bold mb-2">Vista previa</p>
-                  <img
-                    src={previewUrl ?? undefined}
-                    alt="Preview"
-                    className="w-full h-auto rounded-lg shadow"
-                  />
-                </>
-              ) : (
-                <p className="text-gray-500">Selecciona una imagen para ver la vista previa</p>
-              )
-            }
-          </div>
-
-
-        </div>
-
-
       </div>
-    </>)
+    </>
+  );
 }
-
-export default Home;
