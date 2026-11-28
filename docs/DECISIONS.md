@@ -31,5 +31,5 @@ Dated log of technical and process decisions. Newest first.
 
 - The view toggle highlights the current view (frames 629 and 662 show it reversed).
 - The selected thumbnail uses a ring instead of a solid fill, so the photo stays visible.
-- "Creado" shows "Anónimo" because there are no user accounts.
+- The "created by" field shows an anonymous label because there are no user accounts.
 - Process and download buttons are added with the trash button's outline style.
