@@ -7,7 +7,7 @@ _Last updated: 2026-12-30_
 | Component | State | Notes |
 |-----------|-------|-------|
 | UI (Figma Be-to-system design) | working | Released in 2.0.0 |
-| Dependencies | working | Next.js 16, Tailwind 4, Node.js 26; `npm audit`: one moderate advisory in `semver`, used only by the lint plugins |
+| Dependencies | working | Next.js 16, Tailwind 4, Node.js 26; `npm audit`: two moderate advisories, in `minimatch` and `semver`, used only by the lint tools |
 | CI / PR checks | working | Both workflows run on every PR; not marked as required checks yet |
 | Documentation | working | Repository rules and `docs/` added |
 
