@@ -26,6 +26,7 @@ Dated log of technical and process decisions. Newest first.
 
 - **Context**: TypeScript 7 and ESLint 10 exist, but `typescript-eslint` accepts TypeScript `<6.1` and the ESLint plugins bundled by `eslint-config-next` (react, import, jsx-a11y) accept ESLint 9 only.
 - **Decision**: stay on TypeScript 6.0.x and ESLint 9.x until those peers allow newer majors.
+- **Update 2026-12-29**: still blocked (`typescript-eslint` 8.79 accepts TypeScript `<6.1`; react, import and jsx-a11y accept ESLint up to 9). `.github/dependabot.yml` ignores both majors so the weekly PR can pass; remove those entries when the peers change.
 
 ## 2026-11-28 — Figma differences
 
