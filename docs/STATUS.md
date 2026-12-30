@@ -1,13 +1,13 @@
 # Status — Image-AI-UI
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-29_
 
 ## Current state
 
 | Component | State | Notes |
 |-----------|-------|-------|
 | UI (Figma Be-to-system design) | working | Released in 2.0.0 |
-| Dependencies | working | Next.js 16, Tailwind 4, Node.js 26; `npm audit` clean |
+| Dependencies | working | Next.js 16, Tailwind 4, Node.js 26; `npm audit`: one moderate advisory in `semver`, used only by the lint plugins |
 | CI / PR checks | in progress | Workflows added; first run on the next PR |
 | Documentation | working | Repository rules and `docs/` added |
 
@@ -25,6 +25,10 @@ _Last updated: 2026-11-29_
 - None.
 
 ## Session log
+
+### 2026-12-29
+
+- Merged the Dependabot security updates (axios, cross-spawn, minimatch) and the GitHub Actions v7 update; TypeScript 7 and ESLint 10 stay out. Not released yet.
 
 ### 2026-11-29
 

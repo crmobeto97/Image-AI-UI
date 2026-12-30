@@ -32,6 +32,7 @@ Record of every known problem: symptom → cause → fix → prevention. Entries
 - **Symptom**: peer-dependency conflicts.
 - **Cause**: `typescript-eslint` accepts TypeScript `<6.1`; the ESLint plugins in `eslint-config-next` accept ESLint 9.
 - **Fix**: stay on TypeScript 6.0.x and ESLint 9.x ([DECISIONS](DECISIONS.md)).
+- **In Dependabot PRs**: lint fails with `typescript-eslint does not support TS 7.0`. Both majors are ignored in `.github/dependabot.yml` since 2026-12-29.
 
 ## 6. Upload modal showed a scrollbar
 

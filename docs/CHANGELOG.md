@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub Actions `checkout` and `setup-node` updated to v7.
+- Dependabot no longer proposes major versions of TypeScript and ESLint, which the lint tools do not accept yet.
+- `pr_checks.py` skips the commits written by Dependabot in the commit format check.
+
+### Security
+
+- axios 1.22.0, cross-spawn 7.1.2 and minimatch 11.0.10, which fix their published advisories.
+
 ## [2.0.1] - 2026-11-29
 
 ### Added
