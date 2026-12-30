@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-30
+
+### Changed
+
+- GitHub Actions `checkout` and `setup-node` updated to v7.
+- Dependabot no longer proposes major versions of TypeScript and ESLint, which the lint tools do not accept yet.
+- `pr_checks.py` skips the commits written by Dependabot in the commit format check.
+
+### Security
+
+- axios 1.22.0 and cross-spawn 7.1.2, which fix their published advisories.
+- minimatch 11.0.10, which fixes GHSA-3924-r96c-gp9w. GHSA-p9q2-3w37-w9wr, published on 2026-12-30, needs 11.0.25 and is still pending; only the lint tools use this package.
+
 ## [2.0.1] - 2026-11-29
 
 ### Added
