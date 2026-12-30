@@ -2,6 +2,12 @@
 
 Dated log of technical and process decisions. Newest first.
 
+## 2026-12-30 — Dependabot security pull requests are moved to `develop`
+
+- **Context**: GitHub opens security updates against the default branch (`main`) and ignores `target-branch`, which only covers version updates. `main` changes only through a `develop` → `main` pull request.
+- **Decision**: keep the security updates enabled, change the base of each pull request to `develop` by hand, and make a release after merging it.
+- **Alternatives**: turning them off (the fixes that the weekly update does not cover would depend on someone reading the alerts); making `develop` the default branch (the deployment clones the default branch).
+
 ## 2026-11-28 — Self-contained AGENTS.md
 
 - **Decision**: `AGENTS.md` holds every working rule (git flow, commits, documentation, public repository rules) and is the only place where they are defined.

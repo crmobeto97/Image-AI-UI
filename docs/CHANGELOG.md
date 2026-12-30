@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-30
+
+### Security
+
+- minimatch 11.0.31, which fixes GHSA-p9q2-3w37-w9wr. Only the lint tools use this package.
+
 ## [2.0.2] - 2026-12-30
 
 ### Changed
