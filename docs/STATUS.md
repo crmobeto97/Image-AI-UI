@@ -7,7 +7,7 @@ _Last updated: 2026-12-30_
 | Component | State | Notes |
 |-----------|-------|-------|
 | UI (Figma Be-to-system design) | working | Released in 2.0.0 |
-| Dependencies | working | Next.js 16, Tailwind 4, Node.js 26; `npm audit`: two moderate advisories, in `minimatch` and `semver`, used only by the lint tools |
+| Dependencies | working | Next.js 16, Tailwind 4, Node.js 26; `npm audit`: one moderate advisory in `semver`, used only by the lint tools |
 | CI / PR checks | working | Both workflows run on every PR; not marked as required checks yet |
 | Documentation | working | Repository rules and `docs/` added |
 
@@ -28,6 +28,7 @@ _Last updated: 2026-12-30_
 
 ### 2026-12-30
 
+- Released 2.0.3 (security update of minimatch).
 - Released 2.0.2 (security updates of axios, cross-spawn and minimatch, GitHub Actions v7).
 
 ### 2026-12-29

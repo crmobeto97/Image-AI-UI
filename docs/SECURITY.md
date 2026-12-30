@@ -14,7 +14,7 @@ There are no user accounts. Each browser generates a random UUID (`unique_token`
 
 - `pr-checks` workflow: blocks secret files and runs gitleaks on every PR.
 - CI workflow: type-check, lint and build.
-- Dependabot: one weekly PR with every dependency update; `npm audit` before each release.
+- Dependabot: one weekly PR with every dependency update, plus one PR per security update, which is moved to `develop` ([DECISIONS](DECISIONS.md)); `npm audit` before each release.
 
 ## 4. Known gaps
 
